@@ -13,7 +13,7 @@ RUN apk add --no-cache \
     icu-libs \
     libpq
 
-# 2. Build-Abhängigkeiten temporär installieren
+# 2. Build-Abhängigkeiten temporär installieren & Standard-Extensions bauen
 RUN apk add --no-cache --virtual .build-deps \
         $PHPIZE_DEPS \
         postgresql-dev \
@@ -23,32 +23,33 @@ RUN apk add --no-cache --virtual .build-deps \
         libjpeg-turbo-dev \
         libwebp-dev \
         freetype-dev \
-        imagemagick-dev \
-        git \
-        pkgconf
-
-# 3. Imagick separat klonen und kompilieren (Isolierter Schritt)
-RUN git clone https://github.com/Imagick/imagick.git /tmp/imagick \
-    && cd /tmp/imagick \
-    && phpize \
-    && ./configure \
-    && make \
-    && make install \
-    && docker-php-ext-enable imagick \
-    && rm -rf /tmp/imagick
-
-# 4. Standard PHP-Extensions konfigurieren und installieren
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
-    && docker-php-ext-install -j$(nproc) \
+        pkgconf \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" \
         pdo_pgsql \
         intl \
         gd \
         zip \
         opcache \
-        bcmath
+        bcmath \
+    && apk del .build-deps
 
-# 5. Build-Abhängigkeiten in einem finalen Schritt aufräumen
-RUN apk del .build-deps
+# 3. Imagick separat bauen (falls für PHP 8.6 kompatibel)
+RUN apk add --no-cache --virtual .imagick-deps \
+        $PHPIZE_DEPS \
+        imagemagick-dev \
+        git \
+        pkgconf \
+    && git clone --depth 1 https://github.com/Imagick/imagick.git /tmp/imagick \
+    && cd /tmp/imagick \
+    && phpize \
+    && ./configure \
+    && make -j"$(nproc)" \
+    && make install \
+    && docker-php-ext-enable imagick \
+    && cd / \
+    && rm -rf /tmp/imagick \
+    && apk del .imagick-deps
 
 # ImageMagick Policy anpassen (für PDF Verarbeitung)
 RUN sed -i 's/rights="none" pattern="PDF"/rights="read|write" pattern="PDF"/' /etc/ImageMagick-7/policy.xml
