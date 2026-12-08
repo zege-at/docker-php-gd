@@ -4,7 +4,7 @@
 FROM php:8.4-fpm-alpine AS builder
 
 # Alle Build-Abhängigkeiten temporär installieren
-RUN apk add --no-cache \
+RUN apk update && apk upgrade --no-cache && apk add --no-cache \
     $PHPIZE_DEPS \
     postgresql-dev \
     icu-dev \
@@ -36,7 +36,7 @@ RUN pecl install imagick \
 FROM php:8.4-fpm-alpine
 
 # 1. Nur die reinen Laufzeit-Pakete installieren (keine -dev Pakete, kein gcc, kein Make)
-RUN apk add --no-cache \
+RUN apk update && apk upgrade --no-cache && apk add --no-cache \
     imagemagick \
     graphicsmagick \
     ghostscript \
