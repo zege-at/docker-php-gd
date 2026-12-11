@@ -1,7 +1,7 @@
 # ==========================================
 # STAGE 1: Builder (Kompiliert alle Extensions)
 # ==========================================
-FROM php:8.4-fpm-alpine AS builder
+FROM php:8.6-fpm-alpine AS builder
 
 # Alle Build-Abhängigkeiten temporär installieren
 RUN apk update && apk upgrade --no-cache && apk add --no-cache \
@@ -33,7 +33,7 @@ RUN pecl install imagick \
 # ==========================================
 # STAGE 2: Finales Production Image
 # ==========================================
-FROM php:8.4-fpm-alpine
+FROM php:8.6-fpm-alpine
 
 # 1. Nur die reinen Laufzeit-Pakete installieren (keine -dev Pakete, kein gcc, kein Make)
 RUN apk update && apk upgrade --no-cache && apk add --no-cache \
